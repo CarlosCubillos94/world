@@ -1,3 +1,4 @@
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   BufferGeometry,
@@ -14,9 +15,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { nearZoneOrPath } from '../../data/content'
 import type { Quality } from '../../lib/quality'
 import { mulberry32 } from '../../lib/random'
+import { flowerSway, tickFlowerSway } from '../../lib/sway'
 import { bloomField } from './Ground'
 
-const FLOWER_COLORS = ['#e0488a', '#f2c14e', '#7b5ea7', '#fff1d6', '#ff7a3d', '#d94b8a']
+const FLOWER_COLORS = [
+  '#e85aad',
+  '#f5c84a',
+  '#8b5cf6',
+  '#fff6e0',
+  '#ff6b35',
+  '#ec4899',
+  '#fb7185',
+  '#f59e0b',
+]
 
 function isClear(x: number, z: number) {
   const r = Math.hypot(x, z)
@@ -50,7 +61,7 @@ function useSharedCactusAssets() {
         metalness: 0,
       }),
       bloom: new MeshStandardMaterial({
-        color: '#e0488a',
+        color: '#e85aad',
         flatShading: true,
         roughness: 0.55,
         metalness: 0,
@@ -164,25 +175,64 @@ function makeFlowerStem() {
   return stem
 }
 
+function makeAgaveLeaf() {
+  const leaf = new ConeGeometry(0.11, 0.82, 4)
+  leaf.translate(0, 0.4, 0)
+  leaf.rotateX(0.92)
+  return leaf
+}
+
+function patchSwayMaterial(material: MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = flowerSway.uTime
+    shader.uniforms.uVehicle = flowerSway.uVehicle
+    shader.uniforms.uSpeed = flowerSway.uSpeed
+    shader.vertexShader = `uniform float uTime;\nuniform vec3 uVehicle;\nuniform float uSpeed;\n${shader.vertexShader}`
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{
+  vec3 origin = instanceMatrix[3].xyz;
+  float h = max(origin.y, 0.0) + max(transformed.y, 0.0);
+  float wind = sin(uTime * 1.55 + origin.x * 0.33 + origin.z * 0.29) * 0.16
+             + sin(uTime * 2.35 + origin.z * 0.47) * 0.08;
+  vec2 delta = origin.xz - uVehicle.xz;
+  float dist = length(delta);
+  float push = smoothstep(2.8, 0.35, dist) * (0.48 + clamp(uSpeed * 0.14, 0.0, 1.2));
+  vec2 dir = dist > 0.001 ? normalize(delta) : vec2(0.0);
+  vec3 worldOff = vec3((wind + dir.x * push * 1.5) * h, -push * h * 0.3, (wind * 0.55 + dir.y * push * 1.5) * h);
+  transformed += (inverse(instanceMatrix) * vec4(worldOff, 0.0)).xyz;
+}
+#endif`,
+    )
+  }
+  material.customProgramCacheKey = () => 'flower-sway-v1'
+}
+
 function StaticInstances({
   items,
   geometry,
   roughness = 1,
+  flat = true,
+  sway = false,
 }: {
   items: BatchItem[]
   geometry: BufferGeometry
   roughness?: number
+  flat?: boolean
+  sway?: boolean
 }) {
   const mesh = useRef<InstancedMesh>(null)
-  const material = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        flatShading: true,
-        roughness,
-        metalness: 0,
-      }),
-    [roughness],
-  )
+  const material = useMemo(() => {
+    const mat = new MeshStandardMaterial({
+      flatShading: flat,
+      roughness,
+      metalness: 0,
+    })
+    if (sway) patchSwayMaterial(mat)
+    return mat
+  }, [roughness, flat, sway])
 
   useLayoutEffect(() => {
     const inst = mesh.current
@@ -221,6 +271,13 @@ function StaticInstances({
       frustumCulled
     />
   )
+}
+
+function FlowerSwayDriver() {
+  useFrame((state) => {
+    tickFlowerSway(state.clock.elapsedTime)
+  })
+  return null
 }
 
 export function Landscape({ quality }: { quality: Quality }) {
@@ -262,89 +319,155 @@ export function Landscape({ quality }: { quality: Quality }) {
     for (let i = 0; i < duneCount; i++) {
       const a = (i / 16) * Math.PI * 2 + rng() * 0.2
       const r = 28 + rng() * 10
-      const s = 3.2 + rng() * 4.5
+      const s = 3.4 + rng() * 4.8
       dunes.push({
-        pos: [Math.cos(a) * r, 0.05, Math.sin(a) * r],
-        scale: [s, s * (0.22 + rng() * 0.12), s * (0.8 + rng() * 0.4)],
-        rot: [0, 0, 0],
-        color: i % 3 === 0 ? '#e3b07a' : i % 3 === 1 ? '#d992b0' : '#e6c56a',
+        pos: [Math.cos(a) * r, 0.08, Math.sin(a) * r],
+        scale: [s, s * (0.2 + rng() * 0.1), s * (0.85 + rng() * 0.35)],
+        rot: [0, rng() * 0.4, 0],
+        color: i % 4 === 0 ? '#e8b07e' : i % 4 === 1 ? '#e3a8b8' : i % 4 === 2 ? '#f0d08a' : '#edc49a',
       })
     }
 
     const flowers: BatchItem[] = []
     const centers: BatchItem[] = []
     const stems: BatchItem[] = []
+    const target = quality.flowerCount
+    const clusterCount = quality.isMobile ? 18 : 32
+    for (let c = 0; c < clusterCount; c++) {
+      const cx = (rng() - 0.5) * 64
+      const cz = (rng() - 0.5) * 64
+      const cr = Math.hypot(cx, cz)
+      if (cr < 5 || cr > 35) continue
+      if (nearZoneOrPath(cx, cz, 3.2)) continue
+      const n = 8 + Math.floor(rng() * 14)
+      for (let k = 0; k < n && flowers.length < target; k++) {
+        const spread = 1.1 + rng() * 2.4
+        const a = rng() * Math.PI * 2
+        const x = cx + Math.cos(a) * spread * rng()
+        const z = cz + Math.sin(a) * spread * rng()
+        if (Math.hypot(x, z) < 4.2 || nearZoneOrPath(x, z, 2.6)) continue
+        pushFlower(flowers, centers, stems, x, z, rng)
+      }
+    }
     guard = 0
-    while (flowers.length < quality.flowerCount && guard < 4000) {
+    while (flowers.length < target && guard < 4000) {
       guard += 1
       const x = (rng() - 0.5) * 70
       const z = (rng() - 0.5) * 70
       const r = Math.hypot(x, z)
       if (r < 4.2 || r > 36) continue
-      if (nearZoneOrPath(x, z, 3.6)) continue
-      if (bloomField(x, z) < 0.12 && rng() > 0.2) continue
-      const s = 0.42 + rng() * 0.46
-      const tall = rng() > 0.62
-      const color = FLOWER_COLORS[Math.floor(rng() * FLOWER_COLORS.length)] ?? '#e0488a'
-      const yaw = rng() * Math.PI * 2
-      const tilt = (rng() - 0.5) * 0.22
-      const y = tall ? 0.5 * s + 0.04 : 0.07
-      flowers.push({
-        pos: [x, y, z],
-        scale: [s, s, s],
-        rot: [tilt, yaw, 0],
-        color,
-      })
-      centers.push({
-        pos: [x, y, z],
-        scale: [s, s, s],
-        rot: [tilt, yaw, 0],
-        color: rng() > 0.35 ? '#f4d35e' : '#fff4c4',
-      })
-      if (tall) {
-        stems.push({
-          pos: [x, 0, z],
-          scale: [s, s * (0.95 + rng() * 0.2), s],
-          rot: [0, yaw, 0],
-          color: '#3d6b3a',
+      if (nearZoneOrPath(x, z, 2.8)) continue
+      if (bloomField(x, z) < 0.08 && rng() > 0.28) continue
+      pushFlower(flowers, centers, stems, x, z, rng)
+    }
+
+    const agave: BatchItem[] = []
+    const agavePlants = quality.isMobile ? 10 : 22
+    guard = 0
+    while (agave.length < agavePlants * 12 && guard < 600) {
+      guard += 1
+      const x = (rng() - 0.5) * 68
+      const z = (rng() - 0.5) * 68
+      if (!isClear(x, z)) continue
+      const s = 0.7 + rng() * 0.55
+      const yaw0 = rng() * Math.PI * 2
+      for (let i = 0; i < 12; i++) {
+        agave.push({
+          pos: [x, 0.04, z],
+          scale: [s, s * (0.85 + rng() * 0.35), s],
+          rot: [0.05 * rng(), yaw0 + (i / 12) * Math.PI * 2, (rng() - 0.5) * 0.12],
+          color: i % 3 === 0 ? '#5a7a48' : '#6b8f55',
         })
       }
     }
 
     const peaks: BatchItem[] = []
+    const snow: BatchItem[] = []
     const peakRng = mulberry32(88)
-    for (let i = 0; i < 14; i++) {
-      const a = -0.35 + (i / 13) * 1.1
-      const r = 58 + peakRng() * 18
+    for (let i = 0; i < 16; i++) {
+      const a = -0.45 + (i / 15) * 1.25
+      const r = 56 + peakRng() * 20
+      const h = 9 + peakRng() * 15
+      const w = 6 + peakRng() * 8
+      const px = Math.cos(a) * r + 8
+      const pz = Math.sin(a) * r - 20
+      const color = i % 4 === 0 ? '#9a6b82' : i % 4 === 1 ? '#c47a52' : i % 4 === 2 ? '#8d6a55' : '#6d4c41'
       peaks.push({
-        pos: [Math.cos(a) * r + 8, 0, Math.sin(a) * r - 20],
-        scale: [6 + peakRng() * 7, 9 + peakRng() * 14, 6 + peakRng() * 7],
+        pos: [px, 0, pz],
+        scale: [w, h, w * 0.9],
+        rot: [0, peakRng() * 0.4, 0],
+        color,
+      })
+      snow.push({
+        pos: [px, h * 0.42, pz],
+        scale: [w * 0.42, h * 0.22, w * 0.38],
         rot: [0, 0, 0],
-        color: i % 3 === 0 ? '#8d6a55' : i % 3 === 1 ? '#6d4c41' : '#5c4033',
+        color: '#f4f0ea',
       })
     }
 
-    return { cacti, rocks, dunes, peaks, flowers, centers, stems }
+    return { cacti, rocks, dunes, peaks, snow, flowers, centers, stems, agave }
   }, [quality.cactusCount, quality.flowerCount, quality.isMobile, quality.rockCount])
 
   const rockGeo = useMemo(() => new DodecahedronGeometry(0.7, 0), [])
-  const duneGeo = useMemo(() => new SphereGeometry(1, 7, 5), [])
-  const peakGeo = useMemo(() => new ConeGeometry(1, 1, 5), [])
+  const duneGeo = useMemo(() => new SphereGeometry(1, 12, 8), [])
+  const peakGeo = useMemo(() => new ConeGeometry(1, 1, 6), [])
+  const snowGeo = useMemo(() => new ConeGeometry(1, 1, 6), [])
   const flowerGeo = useMemo(() => makeFlowerHead(), [])
   const centerGeo = useMemo(() => makeFlowerCenter(), [])
   const stemGeo = useMemo(() => makeFlowerStem(), [])
+  const agaveGeo = useMemo(() => makeAgaveLeaf(), [])
 
   return (
     <group>
+      <FlowerSwayDriver />
       {props.cacti.map((c, i) => (
         <Cactus key={i} position={c.pos} scale={c.scale} seed={c.seed} assets={cactusAssets} />
       ))}
       <StaticInstances items={props.rocks} geometry={rockGeo} />
-      <StaticInstances items={props.dunes} geometry={duneGeo} />
-      <StaticInstances items={props.peaks} geometry={peakGeo} />
-      <StaticInstances items={props.stems} geometry={stemGeo} roughness={0.85} />
-      <StaticInstances items={props.flowers} geometry={flowerGeo} roughness={0.52} />
-      <StaticInstances items={props.centers} geometry={centerGeo} roughness={0.4} />
+      <StaticInstances items={props.dunes} geometry={duneGeo} roughness={0.92} flat={false} />
+      <StaticInstances items={props.peaks} geometry={peakGeo} roughness={0.95} flat={false} />
+      <StaticInstances items={props.snow} geometry={snowGeo} roughness={0.7} flat={false} />
+      <StaticInstances items={props.agave} geometry={agaveGeo} roughness={0.8} />
+      <StaticInstances items={props.stems} geometry={stemGeo} roughness={0.85} sway />
+      <StaticInstances items={props.flowers} geometry={flowerGeo} roughness={0.48} sway />
+      <StaticInstances items={props.centers} geometry={centerGeo} roughness={0.35} sway />
     </group>
   )
+}
+
+function pushFlower(
+  flowers: BatchItem[],
+  centers: BatchItem[],
+  stems: BatchItem[],
+  x: number,
+  z: number,
+  rng: () => number,
+) {
+  const s = 0.46 + rng() * 0.5
+  const tall = rng() > 0.48
+  const color = FLOWER_COLORS[Math.floor(rng() * FLOWER_COLORS.length)] ?? '#e85aad'
+  const yaw = rng() * Math.PI * 2
+  const tilt = (rng() - 0.5) * 0.18
+  const y = tall ? 0.52 * s + 0.05 : 0.08
+  flowers.push({
+    pos: [x, y, z],
+    scale: [s, s, s],
+    rot: [tilt, yaw, 0],
+    color,
+  })
+  centers.push({
+    pos: [x, y, z],
+    scale: [s, s, s],
+    rot: [tilt, yaw, 0],
+    color: rng() > 0.35 ? '#f4d35e' : '#fff4c4',
+  })
+  if (tall) {
+    stems.push({
+      pos: [x, 0, z],
+      scale: [s, s * (0.95 + rng() * 0.2), s],
+      rot: [0, yaw, 0],
+      color: '#3d6b3a',
+    })
+  }
 }

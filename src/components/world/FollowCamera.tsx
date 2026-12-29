@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Vector3 } from 'three'
-import { zones } from '../../data/content'
+import { landmark, zones } from '../../data/content'
 import { playerPose, useGame } from '../../state/game'
 import { playerVisual } from './Car'
 
@@ -15,12 +15,46 @@ const search =
 const frontView = search?.get('front') === '1'
 const stopZone = search?.get('stop')
 const framedStop = stopZone ? zones.find((zone) => zone.id === stopZone) : undefined
+const look = search?.get('look')
 
 export function FollowCamera() {
   const entered = useGame((s) => s.entered)
   const ready = useRef(false)
 
   useFrame((state, dt) => {
+    if (look === 'cc' && entered) {
+      const [x, , z] = landmark.position
+      const dx = -x
+      const dz = -z
+      const len = Math.hypot(dx, dz) || 1
+      state.camera.position.set(x + (dx / len) * 17, 6.2, z + (dz / len) * 17)
+      state.camera.lookAt(x, 5.2, z)
+      return
+    }
+
+    if ((look === 'kyron' || look === 'kyron-rear') && entered) {
+      const vis = playerVisual.current
+      if (vis) vis.getWorldPosition(_pos)
+      else _pos.set(playerPose.x, playerPose.y, playerPose.z)
+      const yaw = playerPose.angle
+      const rear = look === 'kyron-rear'
+      const along = rear ? -3.45 : 3.2
+      const side = 2.4
+      state.camera.position.set(
+        _pos.x + Math.sin(yaw) * along + Math.cos(yaw) * side,
+        rear ? 1.6 : 1.42,
+        _pos.z + Math.cos(yaw) * along - Math.sin(yaw) * side,
+      )
+      state.camera.lookAt(_pos.x, 0.55, _pos.z)
+      return
+    }
+
+    if (look === 'wide' && entered) {
+      state.camera.position.set(16, 11, 14)
+      state.camera.lookAt(2, 1.4, 8)
+      return
+    }
+
     if (framedStop && entered) {
       const [x, , z] = framedStop.position
       const yaw = framedStop.angle

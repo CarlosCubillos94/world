@@ -8,6 +8,8 @@ import { zones, type Zone } from '../../data/content'
 import { playChime } from '../../lib/sfx'
 import { gameStore, useUi } from '../../state/game'
 
+const EXPERIENCE_ORDER = ['pucv', 'witi', 'telefonica', 'freelance', 'bctech'] as const
+
 export function Stands() {
   return (
     <group>
@@ -21,6 +23,7 @@ export function Stands() {
 function Stand({ zone }: { zone: Zone }) {
   const title = useUi().zones[zone.id].title
   const [x, , z] = zone.position
+  const variant = variantFor(zone.id)
 
   const enter = (payload: CollisionPayload) => {
     if (payload.other.rigidBodyObject?.name !== 'player') return
@@ -35,53 +38,91 @@ function Stand({ zone }: { zone: Zone }) {
     }
   }
 
+  const step = EXPERIENCE_ORDER.indexOf(zone.id as (typeof EXPERIENCE_ORDER)[number])
+
   return (
     <group position={[x, 0, z]} rotation={[0, -zone.angle - Math.PI / 2, 0]}>
-      <mesh position={[0, 0.04, 0]} receiveShadow>
-        <cylinderGeometry args={[3.1, 3.3, 0.08, 12]} />
-        <meshStandardMaterial color="#c9a27a" flatShading roughness={1} />
+      <mesh position={[0, 0.05, 0]} receiveShadow>
+        <cylinderGeometry args={[3.15, 3.35, 0.1, 16]} />
+        <meshStandardMaterial color="#e2c49a" roughness={0.95} />
       </mesh>
-      <mesh position={[0, 0.08, 0]} receiveShadow>
-        <cylinderGeometry args={[2.4, 2.5, 0.05, 12]} />
-        <meshStandardMaterial color="#b08968" flatShading />
+      <mesh position={[0, 0.1, 0]} receiveShadow>
+        <cylinderGeometry args={[2.35, 2.45, 0.05, 16]} />
+        <meshStandardMaterial color="#d4a574" roughness={0.92} />
       </mesh>
 
-      <RigidBody type="fixed" colliders="cuboid" position={[-1.15, 1.05, -0.15]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.16, 2.1, 0.16]} />
-          <meshStandardMaterial color="#6f4e37" flatShading />
-        </mesh>
-      </RigidBody>
-      <RigidBody type="fixed" colliders="cuboid" position={[1.15, 1.05, -0.15]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.16, 2.1, 0.16]} />
-          <meshStandardMaterial color="#6f4e37" flatShading />
+      <RigidBody type="fixed" colliders={false} position={[0, 1.4, -0.15]}>
+        <CuboidCollider args={[1.52, 1.55, 1.52]} />
+        <mesh position={[0, -0.35, 0]} castShadow>
+          <cylinderGeometry args={[1.55, 1.62, 1.1, 12]} />
+          <meshStandardMaterial color={zone.banner} roughness={0.62} />
         </mesh>
       </RigidBody>
 
-      <mesh position={[0, 2.15, -0.15]} castShadow>
-        <boxGeometry args={[2.6, 0.18, 0.18]} />
-        <meshStandardMaterial color="#5c4033" flatShading />
-      </mesh>
-      <mesh position={[0, 2.55, -0.12]} castShadow>
-        <boxGeometry args={[2.2, 0.72, 0.08]} />
-        <meshStandardMaterial color={zone.banner} flatShading />
+      <mesh position={[0, 1.58, -0.15]} castShadow>
+        <sphereGeometry args={[1.58, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color={zone.banner} roughness={0.58} />
       </mesh>
 
+      {variant !== 0 && (
+        <mesh position={[variant === 1 ? 1.55 : -1.55, 0.55, 0.15]} castShadow>
+          <sphereGeometry args={[0.78, 10, 7, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color={zone.accent} roughness={0.65} />
+        </mesh>
+      )}
+      {variant === 2 && (
+        <mesh position={[1.4, 0.42, -0.85]} castShadow>
+          <boxGeometry args={[1.1, 0.85, 0.9]} />
+          <meshStandardMaterial color={zone.banner} roughness={0.7} />
+        </mesh>
+      )}
+
+      <mesh position={[0, 0.85, 1.42]}>
+        <boxGeometry args={[0.78, 1.35, 0.22]} />
+        <meshStandardMaterial color="#2a1814" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 1.52, 1.42]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.39, 0.39, 0.22, 12, 1, false, 0, Math.PI]} />
+        <meshStandardMaterial color="#2a1814" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.9, 1.28]}>
+        <boxGeometry args={[0.62, 1.05, 0.08]} />
+        <meshStandardMaterial color="#3d241c" roughness={1} />
+      </mesh>
+
+      <mesh position={[0, 2.42, 1.58]} castShadow>
+        <boxGeometry args={[2.2, 0.7, 0.1]} />
+        <meshStandardMaterial color={zone.accent} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 2.42, 1.64]}>
+        <boxGeometry args={[2.05, 0.56, 0.04]} />
+        <meshStandardMaterial color="#fff6ea" roughness={0.55} />
+      </mesh>
       <Text
-        position={[0, 2.55, 0.0]}
+        position={[0, 2.42, 1.7]}
         fontSize={0.28}
-        color="#fff6ea"
+        color="#1a1410"
         anchorX="center"
         anchorY="middle"
-        maxWidth={2}
-        outlineWidth={0.012}
-        outlineColor="#2a1810"
+        maxWidth={1.9}
       >
         {title}
       </Text>
+
+      {step >= 0 && (
+        <group position={[-1.85, 0.55, 1.1]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.42, 0.55, 0.12]} />
+            <meshStandardMaterial color="#1a1410" roughness={0.5} />
+          </mesh>
+          <Text position={[0, 0.02, 0.08]} fontSize={0.28} color="#fff6ea" anchorX="center" anchorY="middle">
+            {String(step + 1).padStart(2, '0')}
+          </Text>
+        </group>
+      )}
+
       <Float speed={1.4} rotationIntensity={0.15} floatIntensity={0.35}>
-        <group position={[0, 0.95, 0.75]}>{iconFor(zone)}</group>
+        <group position={[0, 0.95, 1.85]}>{iconFor(zone)}</group>
       </Float>
 
       <RigidBody type="fixed" colliders={false} position={[0, 1, 0]}>
@@ -94,6 +135,12 @@ function Stand({ zone }: { zone: Zone }) {
       </RigidBody>
     </group>
   )
+}
+
+function variantFor(id: string) {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0
+  return h % 3
 }
 
 function iconFor(zone: Zone) {

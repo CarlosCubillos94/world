@@ -11,8 +11,8 @@ import type { Quality } from '../../lib/quality'
 import { gameStore, playerPose } from '../../state/game'
 
 const WHEELS: [number, number][] = [
-  [0.48, -0.58],
-  [-0.48, -0.58],
+  [0.46, -0.7],
+  [-0.46, -0.7],
 ]
 
 const SAND = ['#e6c49a', '#d8b88a', '#ecd2b0', '#c9a87a']

@@ -16,6 +16,9 @@ export function LoadingScreen() {
       </div>
       <div className="intro-inner">
         <p className="intro-place">{ui.place}</p>
+        <p className="intro-mark" aria-hidden="true">
+          CC
+        </p>
         <h1>{profile.name}</h1>
         <p className="intro-role">{ui.role}</p>
         <p className="intro-hint">{ui.hint}</p>

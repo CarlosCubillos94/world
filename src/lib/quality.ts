@@ -30,7 +30,7 @@ export function getQuality(): Quality {
       shadows: true,
       cactusCount: 40,
       rockCount: 18,
-      flowerCount: 420,
+      flowerCount: 520,
       physicsCount: 8,
       shadowMapSize: 1024,
     }
@@ -49,7 +49,7 @@ export function getQuality(): Quality {
     shadows: !isMobile,
     cactusCount: isMobile ? 22 : 42,
     rockCount: isMobile ? 10 : 20,
-    flowerCount: isMobile ? 180 : 460,
+    flowerCount: isMobile ? 200 : 540,
     physicsCount: isMobile ? 4 : 8,
     shadowMapSize: isMobile ? 512 : 1024,
   }

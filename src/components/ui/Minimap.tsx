@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { experiencePath, zones } from '../../data/content'
+import { experiencePath, landmark, zones } from '../../data/content'
 import { playerPose } from '../../state/game'
 
 const SIZE = 128
@@ -17,12 +17,12 @@ export function Minimap() {
 
     const draw = () => {
       ctx.clearRect(0, 0, SIZE, SIZE)
-      ctx.fillStyle = 'rgba(42, 21, 16, 0.72)'
+      ctx.fillStyle = 'rgba(26, 20, 16, 0.78)'
       ctx.beginPath()
       ctx.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 2, 0, Math.PI * 2)
       ctx.fill()
-      ctx.strokeStyle = 'rgba(255, 246, 234, 0.35)'
-      ctx.lineWidth = 2
+      ctx.strokeStyle = 'rgba(247, 244, 239, 0.85)'
+      ctx.lineWidth = 1.5
       ctx.stroke()
 
       const to = (x: number, z: number) => [
@@ -39,6 +39,13 @@ export function Minimap() {
         else ctx.lineTo(px, pz)
       })
       ctx.stroke()
+
+      const [lx, lz] = to(landmark.position[0], landmark.position[2])
+      ctx.fillStyle = '#e6d2b0'
+      ctx.font = '700 9px Inter, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('CC', lx, lz)
 
       for (const zone of zones) {
         const [px, pz] = to(zone.position[0], zone.position[2])

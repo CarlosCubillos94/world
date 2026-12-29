@@ -15,8 +15,13 @@ export function Hud({ quality }: { quality: Quality }) {
     <div className="hud">
       <div className="hud-top">
         <div className="hud-brand">
-          <strong>{profile.name}</strong>
-          <span>{ui.hudTag}</span>
+          <span className="hud-mark" aria-hidden="true">
+            CC
+          </span>
+          <div className="hud-brand-copy">
+            <strong>{profile.name}</strong>
+            <span>{ui.hudTag}</span>
+          </div>
         </div>
         <div className="hud-actions">
           <LangToggle />
