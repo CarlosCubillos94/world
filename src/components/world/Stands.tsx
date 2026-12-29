@@ -6,7 +6,7 @@ import {
 } from '@react-three/rapier'
 import { zones, type Zone } from '../../data/content'
 import { playChime } from '../../lib/sfx'
-import { gameStore, useUi } from '../../state/game'
+import { gameStore, playerPose, useUi } from '../../state/game'
 
 const EXPERIENCE_ORDER = ['pucv', 'witi', 'telefonica', 'freelance', 'bctech'] as const
 
@@ -28,6 +28,7 @@ function Stand({ zone }: { zone: Zone }) {
   const enter = (payload: CollisionPayload) => {
     if (payload.other.rigidBodyObject?.name !== 'player') return
     gameStore.set({ activeZone: zone.id })
+    playerPose.trauma = Math.min(playerPose.trauma + 0.22, 0.45)
     playChime(gameStore.get().muted)
   }
 
@@ -43,25 +44,41 @@ function Stand({ zone }: { zone: Zone }) {
   return (
     <group position={[x, 0, z]} rotation={[0, -zone.angle - Math.PI / 2, 0]}>
       <mesh position={[0, 0.05, 0]} receiveShadow>
-        <cylinderGeometry args={[3.15, 3.35, 0.1, 16]} />
+        <cylinderGeometry args={[3.2, 3.4, 0.1, 18]} />
         <meshStandardMaterial color="#e2c49a" roughness={0.95} />
       </mesh>
-      <mesh position={[0, 0.1, 0]} receiveShadow>
-        <cylinderGeometry args={[2.35, 2.45, 0.05, 16]} />
-        <meshStandardMaterial color="#d4a574" roughness={0.92} />
+      <mesh position={[0, 0.11, 0]} receiveShadow>
+        <cylinderGeometry args={[2.4, 2.5, 0.05, 18]} />
+        <meshStandardMaterial color="#d4a574" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <ringGeometry args={[1.55, 1.72, 20]} />
+        <meshStandardMaterial color="#c48a5c" roughness={0.85} />
       </mesh>
 
       <RigidBody type="fixed" colliders={false} position={[0, 1.4, -0.15]}>
         <CuboidCollider args={[1.52, 1.55, 1.52]} />
         <mesh position={[0, -0.35, 0]} castShadow>
-          <cylinderGeometry args={[1.55, 1.62, 1.1, 12]} />
-          <meshStandardMaterial color={zone.banner} roughness={0.62} />
+          <cylinderGeometry args={[1.55, 1.64, 1.12, 14]} />
+          <meshStandardMaterial color={zone.banner} roughness={0.58} envMapIntensity={0.25} />
         </mesh>
       </RigidBody>
 
-      <mesh position={[0, 1.58, -0.15]} castShadow>
-        <sphereGeometry args={[1.58, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color={zone.banner} roughness={0.58} />
+      <mesh position={[0, 1.6, -0.15]} castShadow>
+        <sphereGeometry args={[1.6, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color={zone.banner} roughness={0.52} envMapIntensity={0.3} />
+      </mesh>
+      <mesh position={[0, 1.55, 1.18]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.72, 0.08, 8, 16, Math.PI]} />
+        <meshStandardMaterial color={zone.accent} roughness={0.45} />
+      </mesh>
+      <mesh position={[1.35, 1.15, 0.55]}>
+        <sphereGeometry args={[0.1, 8, 6]} />
+        <meshStandardMaterial color="#fff1c8" emissive="#ffd27a" emissiveIntensity={0.55} />
+      </mesh>
+      <mesh position={[-1.35, 1.15, 0.55]}>
+        <sphereGeometry args={[0.1, 8, 6]} />
+        <meshStandardMaterial color="#fff1c8" emissive="#ffd27a" emissiveIntensity={0.55} />
       </mesh>
 
       {variant !== 0 && (

@@ -15,7 +15,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { nearZoneOrPath } from '../../data/content'
 import type { Quality } from '../../lib/quality'
 import { mulberry32 } from '../../lib/random'
-import { flowerSway, tickFlowerSway } from '../../lib/sway'
+import { patchFoliage, stylize, tickFoliage } from '../../lib/stylized'
+import { playerPose } from '../../state/game'
 import { bloomField } from './Ground'
 
 const FLOWER_COLORS = [
@@ -182,32 +183,10 @@ function makeAgaveLeaf() {
   return leaf
 }
 
-function patchSwayMaterial(material: MeshStandardMaterial) {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = flowerSway.uTime
-    shader.uniforms.uVehicle = flowerSway.uVehicle
-    shader.uniforms.uSpeed = flowerSway.uSpeed
-    shader.vertexShader = `uniform float uTime;\nuniform vec3 uVehicle;\nuniform float uSpeed;\n${shader.vertexShader}`
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-#ifdef USE_INSTANCING
-{
-  vec3 origin = instanceMatrix[3].xyz;
-  float h = max(origin.y, 0.0) + max(transformed.y, 0.0);
-  float wind = sin(uTime * 1.55 + origin.x * 0.33 + origin.z * 0.29) * 0.16
-             + sin(uTime * 2.35 + origin.z * 0.47) * 0.08;
-  vec2 delta = origin.xz - uVehicle.xz;
-  float dist = length(delta);
-  float push = smoothstep(2.8, 0.35, dist) * (0.48 + clamp(uSpeed * 0.14, 0.0, 1.2));
-  vec2 dir = dist > 0.001 ? normalize(delta) : vec2(0.0);
-  vec3 worldOff = vec3((wind + dir.x * push * 1.5) * h, -push * h * 0.3, (wind * 0.55 + dir.y * push * 1.5) * h);
-  transformed += (inverse(instanceMatrix) * vec4(worldOff, 0.0)).xyz;
-}
-#endif`,
-    )
-  }
-  material.customProgramCacheKey = () => 'flower-sway-v1'
+function makeGrassBlade() {
+  const blade = new ConeGeometry(0.045, 0.62, 4)
+  blade.translate(0, 0.31, 0)
+  return blade
 }
 
 function StaticInstances({
@@ -216,12 +195,16 @@ function StaticInstances({
   roughness = 1,
   flat = true,
   sway = false,
+  blade = false,
+  rim = 0,
 }: {
   items: BatchItem[]
   geometry: BufferGeometry
   roughness?: number
   flat?: boolean
   sway?: boolean
+  blade?: boolean
+  rim?: number
 }) {
   const mesh = useRef<InstancedMesh>(null)
   const material = useMemo(() => {
@@ -230,9 +213,10 @@ function StaticInstances({
       roughness,
       metalness: 0,
     })
-    if (sway) patchSwayMaterial(mat)
+    if (sway) patchFoliage(mat, blade ? 'blade' : 'head')
+    else if (rim > 0) stylize(mat, { rim, ao: 0.18, key: `land-${rim}` })
     return mat
-  }, [roughness, flat, sway])
+  }, [roughness, flat, sway, blade, rim])
 
   useLayoutEffect(() => {
     const inst = mesh.current
@@ -275,7 +259,7 @@ function StaticInstances({
 
 function FlowerSwayDriver() {
   useFrame((state) => {
-    tickFlowerSway(state.clock.elapsedTime)
+    tickFoliage(state.clock.elapsedTime, playerPose.x, playerPose.y, playerPose.z, playerPose.speed)
   })
   return null
 }
@@ -381,6 +365,24 @@ export function Landscape({ quality }: { quality: Quality }) {
       }
     }
 
+    const grass: BatchItem[] = []
+    guard = 0
+    while (grass.length < quality.grassCount && guard < 5000) {
+      guard += 1
+      const x = (rng() - 0.5) * 70
+      const z = (rng() - 0.5) * 70
+      const r = Math.hypot(x, z)
+      if (r < 3.6 || r > 36) continue
+      if (nearZoneOrPath(x, z, 2.4)) continue
+      const s = 0.55 + rng() * 0.85
+      grass.push({
+        pos: [x, 0, z],
+        scale: [s * (0.7 + rng() * 0.5), s * (0.85 + rng() * 0.55), s * (0.7 + rng() * 0.5)],
+        rot: [(rng() - 0.5) * 0.2, rng() * Math.PI * 2, (rng() - 0.5) * 0.15],
+        color: rng() > 0.5 ? '#5c7a3a' : '#6b8f48',
+      })
+    }
+
     const peaks: BatchItem[] = []
     const snow: BatchItem[] = []
     const peakRng = mulberry32(88)
@@ -406,8 +408,8 @@ export function Landscape({ quality }: { quality: Quality }) {
       })
     }
 
-    return { cacti, rocks, dunes, peaks, snow, flowers, centers, stems, agave }
-  }, [quality.cactusCount, quality.flowerCount, quality.isMobile, quality.rockCount])
+    return { cacti, rocks, dunes, peaks, snow, flowers, centers, stems, agave, grass }
+  }, [quality.cactusCount, quality.flowerCount, quality.grassCount, quality.isMobile, quality.rockCount])
 
   const rockGeo = useMemo(() => new DodecahedronGeometry(0.7, 0), [])
   const duneGeo = useMemo(() => new SphereGeometry(1, 12, 8), [])
@@ -417,6 +419,7 @@ export function Landscape({ quality }: { quality: Quality }) {
   const centerGeo = useMemo(() => makeFlowerCenter(), [])
   const stemGeo = useMemo(() => makeFlowerStem(), [])
   const agaveGeo = useMemo(() => makeAgaveLeaf(), [])
+  const grassGeo = useMemo(() => makeGrassBlade(), [])
 
   return (
     <group>
@@ -424,12 +427,13 @@ export function Landscape({ quality }: { quality: Quality }) {
       {props.cacti.map((c, i) => (
         <Cactus key={i} position={c.pos} scale={c.scale} seed={c.seed} assets={cactusAssets} />
       ))}
-      <StaticInstances items={props.rocks} geometry={rockGeo} />
-      <StaticInstances items={props.dunes} geometry={duneGeo} roughness={0.92} flat={false} />
-      <StaticInstances items={props.peaks} geometry={peakGeo} roughness={0.95} flat={false} />
+      <StaticInstances items={props.rocks} geometry={rockGeo} rim={0.16} />
+      <StaticInstances items={props.dunes} geometry={duneGeo} roughness={0.92} flat={false} rim={0.22} />
+      <StaticInstances items={props.peaks} geometry={peakGeo} roughness={0.95} flat={false} rim={0.2} />
       <StaticInstances items={props.snow} geometry={snowGeo} roughness={0.7} flat={false} />
       <StaticInstances items={props.agave} geometry={agaveGeo} roughness={0.8} />
-      <StaticInstances items={props.stems} geometry={stemGeo} roughness={0.85} sway />
+      <StaticInstances items={props.grass} geometry={grassGeo} roughness={0.82} sway blade />
+      <StaticInstances items={props.stems} geometry={stemGeo} roughness={0.85} sway blade />
       <StaticInstances items={props.flowers} geometry={flowerGeo} roughness={0.48} sway />
       <StaticInstances items={props.centers} geometry={centerGeo} roughness={0.35} sway />
     </group>

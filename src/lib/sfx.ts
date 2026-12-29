@@ -42,6 +42,26 @@ export function setEngineSpeed(speed: number, muted: boolean) {
   }
 }
 
+export function playEnter(muted: boolean) {
+  if (muted) return
+  try {
+    const ac = audio()
+    const osc = ac.createOscillator()
+    const gain = ac.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = 196
+    gain.gain.value = 0.05
+    osc.connect(gain)
+    gain.connect(ac.destination)
+    osc.start()
+    osc.frequency.exponentialRampToValueAtTime(392, ac.currentTime + 0.22)
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.4)
+    osc.stop(ac.currentTime + 0.42)
+  } catch {
+    // Ignore.
+  }
+}
+
 export function playChime(muted: boolean) {
   if (muted) return
   try {

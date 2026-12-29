@@ -1,6 +1,6 @@
 import { useProgress } from '@react-three/drei'
 import { profile } from '../../data/content'
-import { unlockAudio } from '../../lib/sfx'
+import { playEnter, unlockAudio } from '../../lib/sfx'
 import { gameStore, useUi } from '../../state/game'
 import { LangToggle } from './LangToggle'
 
@@ -34,6 +34,7 @@ export function LoadingScreen() {
             onClick={() => {
               unlockAudio()
               gameStore.set({ entered: true, muted: false })
+              playEnter(false)
             }}
           >
             {ui.enter}

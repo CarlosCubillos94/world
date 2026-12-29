@@ -10,6 +10,7 @@ export type GameState = {
   webgl: boolean
   lang: Lang
   activeZone: ZoneId | null
+  fx: boolean
 }
 
 const listeners = new Set<() => void>()
@@ -23,6 +24,7 @@ let state: GameState = {
   webgl: true,
   lang: initialLang,
   activeZone: null,
+  fx: true,
 }
 
 persistLang(initialLang)
@@ -67,6 +69,9 @@ export const playerPose = {
   z: 0,
   angle: -Math.PI / 2,
   speed: 0,
+  accel: 0,
+  steer: 0,
+  trauma: 0,
 }
 
 declare global {

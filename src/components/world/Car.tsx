@@ -42,6 +42,8 @@ export function Car() {
   ])
   const spin = useRef(0)
   const holdRespawn = useRef(false)
+  const prevSpeed = useRef(0)
+  const hull = useRef<Group>(null)
 
   useBeforePhysicsStep(() => {
     const rb = body.current
@@ -93,6 +95,8 @@ export function Car() {
     const speed = Math.hypot(vel.x, vel.z)
     const clamped = Math.min(dt, 0.05)
     const controls = readControls()
+    const accel = (speed - prevSpeed.current) / Math.max(clamped, 1 / 120)
+    prevSpeed.current = speed
 
     spin.current += speed * clamped * (controls.forward < -0.05 ? -1 : 1) * 2.6
     const steer = controls.turn * 0.42
@@ -108,11 +112,23 @@ export function Car() {
     if (w[2]) w[2].rotation.x = spin.current
     if (w[3]) w[3].rotation.x = spin.current
 
+    const bob = hull.current
+    if (bob) {
+      const t = performance.now() / 1000
+      const bounce = Math.sin(t * (8 + speed * 0.35)) * 0.01 * (0.35 + Math.min(speed / 8, 1))
+      bob.position.y = bounce
+      bob.rotation.z = -controls.turn * 0.055 * Math.min(speed / 6, 1) + Math.sin(t * 6.2) * 0.006
+      bob.rotation.x = Math.max(-0.07, Math.min(0.08, -accel * 0.012))
+    }
+
     playerPose.x = _worldPos.x
     playerPose.y = _worldPos.y
     playerPose.z = _worldPos.z
     playerPose.angle = Math.atan2(_forward.x, _forward.z)
     playerPose.speed = speed
+    playerPose.accel = accel
+    playerPose.steer = controls.turn
+    playerPose.trauma = Math.max(0, playerPose.trauma - clamped * 1.8)
 
     setEngineSpeed(gameStore.get().entered ? speed : 0, gameStore.get().muted)
   })
@@ -135,7 +151,9 @@ export function Car() {
     >
       <CuboidCollider args={[0.46, 0.22, 1.02]} position={[0, 0.22, -0.04]} />
       <group ref={visual}>
-        <KyronMesh wheels={wheels} />
+        <group ref={hull}>
+          <KyronMesh wheels={wheels} />
+        </group>
       </group>
     </RigidBody>
   )

@@ -54,7 +54,7 @@ export function Ground() {
         <planeGeometry args={[120, 120, 80, 80]}>
           <primitive attach="attributes-color" object={colors} />
         </planeGeometry>
-        <meshStandardMaterial vertexColors roughness={0.92} metalness={0} />
+        <meshStandardMaterial vertexColors roughness={0.94} metalness={0} />
       </mesh>
 
       <group position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>

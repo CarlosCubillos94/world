@@ -11,6 +11,8 @@ import { Landmark } from './Landmark'
 import { Car } from './Car'
 import { FollowCamera } from './FollowCamera'
 import { WheelDust } from './WheelDust'
+import { TireTracks } from './TireTracks'
+import { PostFX } from './PostFX'
 
 export function Experience({ quality }: { quality: Quality }) {
   return (
@@ -18,6 +20,7 @@ export function Experience({ quality }: { quality: Quality }) {
       <SkyDome />
       <Lights quality={quality} />
       <FollowCamera />
+      <PostFX quality={quality} />
       <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} interpolate>
         <Ground />
         <Bounds />
@@ -28,6 +31,7 @@ export function Experience({ quality }: { quality: Quality }) {
         <PlayfulObjects quality={quality} />
         <Car />
       </Physics>
+      <TireTracks quality={quality} />
       <WheelDust quality={quality} />
     </>
   )

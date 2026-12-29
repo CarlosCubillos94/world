@@ -9,6 +9,7 @@ import { ProjectCard } from './ProjectCard'
 
 export function Hud({ quality }: { quality: Quality }) {
   const muted = useGame((s) => s.muted)
+  const fx = useGame((s) => s.fx)
   const ui = useUi()
 
   return (
@@ -37,6 +38,16 @@ export function Hud({ quality }: { quality: Quality }) {
           >
             {muted ? ui.soundOff : ui.soundOn}
           </button>
+          {!quality.isMobile && (
+            <button
+              type="button"
+              className="chip"
+              onClick={() => gameStore.set({ fx: !gameStore.get().fx })}
+              aria-pressed={fx}
+            >
+              {fx ? ui.fxOn : ui.fxOff}
+            </button>
+          )}
           <button
             type="button"
             className="chip"

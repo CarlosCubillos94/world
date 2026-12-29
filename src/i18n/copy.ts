@@ -23,6 +23,8 @@ export type UiCopy = {
   hudTag: string
   soundOff: string
   soundOn: string
+  fxOn: string
+  fxOff: string
   simple: string
   classic: string
   back3d: string
@@ -61,6 +63,8 @@ export const copy: Record<Lang, UiCopy> = {
     hudTag: 'Desierto florido · Vallenar',
     soundOff: 'Sin sonido',
     soundOn: 'Con sonido',
+    fxOn: 'Calidad alta',
+    fxOff: 'Calidad simple',
     simple: 'Versión simple',
     classic: 'Portafolio clásico',
     back3d: 'Volver al mundo 3D',
@@ -180,6 +184,8 @@ export const copy: Record<Lang, UiCopy> = {
     hudTag: 'Flowering desert · Vallenar',
     soundOff: 'Sound off',
     soundOn: 'Sound on',
+    fxOn: 'High quality',
+    fxOff: 'Simple quality',
     simple: 'Simple version',
     classic: 'Classic portfolio',
     back3d: 'Back to 3D world',
