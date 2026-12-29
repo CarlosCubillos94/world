@@ -11,8 +11,8 @@ import type { Quality } from '../../lib/quality'
 import { gameStore, playerPose } from '../../state/game'
 
 const WHEELS: [number, number][] = [
-  [0.48, -0.58],
-  [-0.48, -0.58],
+  [0.47, -0.74],
+  [-0.47, -0.74],
 ]
 
 const SAND = ['#e6c49a', '#d8b88a', '#ecd2b0', '#c9a87a']
@@ -46,7 +46,7 @@ function makePool(count: number): Particle[] {
 }
 
 export function WheelDust({ quality }: { quality: Quality }) {
-  const count = quality.isMobile ? 28 : 48
+  const count = quality.isMobile ? 28 : 72
   const mesh = useRef<InstancedMesh>(null)
   const cursor = useRef(0)
   const emit = useRef(0)

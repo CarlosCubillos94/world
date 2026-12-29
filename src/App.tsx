@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo } from 'react'
-import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
+import { ACESFilmicToneMapping, HalfFloatType, PMREMGenerator, SRGBColorSpace } from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { Experience } from './components/world/Experience'
 import { Hud } from './components/ui/Hud'
 import { LoadingScreen } from './components/ui/LoadingScreen'
@@ -24,7 +25,8 @@ export default function App() {
     if (params.get('simple') === '1' || !webgl) {
       gameStore.set({ simple: true })
     }
-    if ((params.get('enter') === '1' || params.get('stop')) && webgl) {
+    gameStore.set({ fx: quality.postFx })
+    if ((params.get('enter') === '1' || params.get('stop') || params.get('look')) && webgl) {
       const stop = params.get('stop')
       const zone = zones.find((item) => item.id === stop)
       gameStore.set({
@@ -33,7 +35,7 @@ export default function App() {
         activeZone: (zone?.id ?? null) as ZoneId | null,
       })
     }
-  }, [])
+  }, [quality.postFx])
 
   if (simple) return <SimpleView />
 
@@ -52,10 +54,17 @@ export default function App() {
           toneMapping: ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
           outputColorSpace: SRGBColorSpace,
+          ...(quality.postFx ? { outputBufferType: HalfFloatType } : {}),
         }}
         camera={{ fov: 48, near: 0.1, far: 200, position: [12, 5.2, 12] }}
-        onCreated={({ gl }) => {
-          gl.setClearColor('#f0b080')
+        onCreated={({ gl, scene }) => {
+          gl.setClearColor('#8ecbef')
+          const pmrem = new PMREMGenerator(gl)
+          const envScene = new RoomEnvironment()
+          scene.environment = pmrem.fromScene(envScene, 0.04).texture
+          scene.environmentIntensity = quality.isMobile ? 0.38 : 0.62
+          envScene.dispose()
+          pmrem.dispose()
         }}
       >
         <Suspense fallback={null}>

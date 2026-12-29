@@ -6,8 +6,10 @@ export type Quality = {
   cactusCount: number
   rockCount: number
   flowerCount: number
+  grassCount: number
   physicsCount: number
   shadowMapSize: number
+  postFx: boolean
 }
 
 export function detectWebGL(): boolean {
@@ -30,9 +32,11 @@ export function getQuality(): Quality {
       shadows: true,
       cactusCount: 40,
       rockCount: 18,
-      flowerCount: 420,
+      flowerCount: 520,
+      grassCount: 640,
       physicsCount: 8,
       shadowMapSize: 1024,
+      postFx: true,
     }
   }
 
@@ -49,8 +53,10 @@ export function getQuality(): Quality {
     shadows: !isMobile,
     cactusCount: isMobile ? 22 : 42,
     rockCount: isMobile ? 10 : 20,
-    flowerCount: isMobile ? 180 : 460,
+    flowerCount: isMobile ? 200 : 540,
+    grassCount: isMobile ? 160 : 720,
     physicsCount: isMobile ? 4 : 8,
     shadowMapSize: isMobile ? 512 : 1024,
+    postFx: !isMobile,
   }
 }

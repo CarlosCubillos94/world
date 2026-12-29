@@ -3,8 +3,8 @@ import { useMemo } from 'react'
 import { Color, Float32BufferAttribute } from 'three'
 import { mulberry32 } from '../../lib/random'
 
-const SAND = ['#e6c39a', '#d2a06a', '#c99563'] as const
-const BLOOM = ['#e0488a', '#f2c14e', '#7b5ea7', '#fff1d6', '#ff7a3d', '#d94b8a'] as const
+const SAND = ['#edc9a0', '#e0b07a', '#d4a06c', '#e8b4c4'] as const
+const BLOOM = ['#e85aad', '#f5c84a', '#8b5cf6', '#fff6e0', '#ff6b35', '#ec4899', '#38bdf8'] as const
 
 export function bloomField(x: number, z: number) {
   return (
@@ -33,7 +33,7 @@ export function Ground() {
         const field = bloomField(x, z) + (rng() - 0.5) * 0.18
         if (field > 0.22) {
           const pick = blooms[Math.floor(rng() * blooms.length)] ?? blooms[0]
-          tmp.copy(sandA).lerp(pick, 0.55 + rng() * 0.4)
+          tmp.copy(sandA).lerp(pick, 0.22 + rng() * 0.22)
         } else {
           tmp.copy(sandA).lerp(rng() > 0.5 ? sandB : sandC, 0.3 + rng() * 0.45)
         }
@@ -54,17 +54,17 @@ export function Ground() {
         <planeGeometry args={[120, 120, 80, 80]}>
           <primitive attach="attributes-color" object={colors} />
         </planeGeometry>
-        <meshStandardMaterial vertexColors flatShading roughness={0.95} metalness={0} />
+        <meshStandardMaterial vertexColors roughness={0.94} metalness={0} />
       </mesh>
 
       <group position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <mesh>
           <ringGeometry args={[2.15, 2.4, 32]} />
-          <meshStandardMaterial color="#b67a4c" roughness={1} metalness={0} />
+          <meshStandardMaterial color="#c48a5c" roughness={1} metalness={0} />
         </mesh>
         <mesh>
-          <circleGeometry args={[0.28, 12]} />
-          <meshStandardMaterial color="#a86b40" roughness={1} metalness={0} />
+          <circleGeometry args={[0.32, 12]} />
+          <meshStandardMaterial color="#1a1410" roughness={0.55} />
         </mesh>
       </group>
     </>

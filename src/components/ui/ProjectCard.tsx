@@ -9,7 +9,7 @@ export function ProjectCard() {
   const local = ui.zones[zone.id]
 
   return (
-    <article className="postcard" style={{ ['--accent' as string]: zone.accent }}>
+    <article className="postcard postcard-in" style={{ ['--accent' as string]: zone.accent }}>
       <header className="postcard-head">
         <p className="postcard-kicker">{local.kicker}</p>
         <button

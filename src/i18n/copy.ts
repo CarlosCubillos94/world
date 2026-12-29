@@ -23,6 +23,8 @@ export type UiCopy = {
   hudTag: string
   soundOff: string
   soundOn: string
+  fxOn: string
+  fxOff: string
   simple: string
   classic: string
   back3d: string
@@ -49,23 +51,25 @@ export const copy: Record<Lang, UiCopy> = {
   es: {
     documentTitle: 'Carlos Cubillos — Desierto florido',
     documentDescription:
-      'Conduce un G-Wagon por un desierto florido low-poly en Vallenar y conoce el trabajo de Carlos Cubillos, desarrollador React, React Native y Shopify.',
+      'Conduce un SsangYong Kyron 2012 por un desierto florido estilizado en Vallenar y conoce el trabajo de Carlos Cubillos, desarrollador React, React Native y Shopify.',
     place: 'Vallenar, Chile',
     role: 'Senior Mobile & Web Engineer · React / React Native / Shopify',
-    hint: 'Sigue la ruta de Experiencia — una parada por cada etapa — y los stands de proyectos.',
+    hint: 'Sigue la ruta de Experiencia — un pabellón por cada etapa — y los pabellones de proyectos.',
     ready: 'El desierto florido está listo.',
     loading: (pct) => `Cargando ${pct}%`,
     enter: 'Entrar al desierto florido',
     skip: 'Ir a la versión simple',
     keys: 'WASD o flechas para conducir · Espacio para frenar · R para volver al inicio',
-    hudTag: 'Ruta de experiencia · Desierto florido',
+    hudTag: 'Desierto florido · Vallenar',
     soundOff: 'Sin sonido',
     soundOn: 'Con sonido',
+    fxOn: 'Calidad alta',
+    fxOff: 'Calidad simple',
     simple: 'Versión simple',
     classic: 'Portafolio clásico',
     back3d: 'Volver al mundo 3D',
     simpleIntro:
-      'La misma ruta que el G-Wagon: primero la experiencia laboral, en orden, y después los proyectos. Hecho para teclado, lector de pantalla o un notebook cansado.',
+      'La misma ruta que el Kyron: primero la experiencia laboral, en orden, y después los proyectos. Hecho para teclado, lector de pantalla o un notebook cansado.',
     simpleSection: 'Experiencia y proyectos',
     experienceSection: 'Experiencia laboral',
     projectsSection: 'Proyectos',
@@ -168,23 +172,25 @@ export const copy: Record<Lang, UiCopy> = {
   en: {
     documentTitle: 'Carlos Cubillos — Flowering desert',
     documentDescription:
-      'Drive a G-Wagon through a low-poly flowering desert in Vallenar and discover the work of Carlos Cubillos, a React, React Native and Shopify developer.',
+      'Drive a 2012 SsangYong Kyron through a stylized flowering desert in Vallenar and discover the work of Carlos Cubillos, a React, React Native and Shopify developer.',
     place: 'Vallenar, Chile',
     role: 'Senior Mobile & Web Engineer · React / React Native / Shopify',
-    hint: 'Follow the Experience route — one stop per chapter — plus the project stands.',
+    hint: 'Follow the Experience route — one pavilion per chapter — plus the project pavilions.',
     ready: 'The flowering desert is ready.',
     loading: (pct) => `Loading ${pct}%`,
     enter: 'Enter the flowering desert',
     skip: 'Skip to simple version',
     keys: 'WASD or arrows to drive · Space to brake · R to respawn',
-    hudTag: 'Experience route · Flowering desert',
+    hudTag: 'Flowering desert · Vallenar',
     soundOff: 'Sound off',
     soundOn: 'Sound on',
+    fxOn: 'High quality',
+    fxOff: 'Simple quality',
     simple: 'Simple version',
     classic: 'Classic portfolio',
     back3d: 'Back to 3D world',
     simpleIntro:
-      'The same route as the G-Wagon: work experience first, in order, then the projects. Laid out for a keyboard, a screen reader, or a tired laptop.',
+      'The same route as the Kyron: work experience first, in order, then the projects. Laid out for a keyboard, a screen reader, or a tired laptop.',
     simpleSection: 'Experience and projects',
     experienceSection: 'Work experience',
     projectsSection: 'Projects',

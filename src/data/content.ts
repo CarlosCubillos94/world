@@ -221,7 +221,12 @@ function distToSegment(
   return Math.hypot(x - (a[0] + t * dx), z - (a[2] + t * dz))
 }
 
+export function nearLandmark(x: number, z: number, pad = 8) {
+  return Math.hypot(x - landmark.position[0], z - landmark.position[2]) < pad
+}
+
 export function nearZoneOrPath(x: number, z: number, pad = 5) {
+  if (nearLandmark(x, z, landmark.radius + pad * 0.25)) return true
   for (const zone of zones) {
     if (Math.hypot(x - zone.position[0], z - zone.position[2]) < pad) return true
   }
@@ -232,6 +237,11 @@ export function nearZoneOrPath(x: number, z: number, pad = 5) {
     if (distToSegment(x, z, a, b) < 2.3) return true
   }
   return false
+}
+
+export const landmark = {
+  position: [8, 0, 32] as [number, number, number],
+  radius: 8,
 }
 
 export const profile = {

@@ -26,11 +26,11 @@ export function ExperiencePath() {
             <group key={seg.key} position={seg.position} rotation={[0, seg.yaw, 0]}>
               <mesh receiveShadow>
                 <boxGeometry args={[3.2, 0.05, seg.length]} />
-                <meshStandardMaterial color="#c9a06e" roughness={1} flatShading />
+                <meshStandardMaterial color="#d7b086" roughness={1} />
               </mesh>
               <mesh position={[0, 0.012, 0]} receiveShadow>
-                <boxGeometry args={[1.7, 0.03, seg.length * 0.92]} />
-                <meshStandardMaterial color="#b08968" roughness={1} flatShading />
+                <boxGeometry args={[1.55, 0.03, seg.length * 0.92]} />
+                <meshStandardMaterial color="#c49668" roughness={1} />
               </mesh>
             </group>
           ),
@@ -39,11 +39,11 @@ export function ExperiencePath() {
       <group position={[4.4, 0, 1.35]}>
         <mesh position={[0, 0.7, 0]} castShadow>
           <boxGeometry args={[0.1, 1.4, 0.1]} />
-          <meshStandardMaterial color="#6f4e37" flatShading />
+          <meshStandardMaterial color="#c4a07a" roughness={0.7} />
         </mesh>
         <mesh position={[0.55, 1.28, 0]} castShadow>
-          <boxGeometry args={[1.15, 0.42, 0.08]} />
-          <meshStandardMaterial color="#e85d04" flatShading />
+          <boxGeometry args={[1.2, 0.44, 0.1]} />
+          <meshStandardMaterial color="#1a1410" roughness={0.45} />
         </mesh>
         <Text
           position={[0.55, 1.28, 0.05]}
